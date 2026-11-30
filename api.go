@@ -80,6 +80,10 @@ type API interface {
 
 	UploadFile(context RequestContext, request FileUploadRequest) (FileUploadResponse, error)
 	DeleteFile(context RequestContext, uploadId uint) error
+	// GetFile returns a file this plugin uploaded with UploadFile, content included.
+	// Hosts refuse uploads of other plugins or the ERP itself, and files over their
+	// size limit.
+	GetFile(context RequestContext, uploadId uint) (FileDownloadResponse, error)
 
 	// GetProductCategoriesChainByLastChildId(context RequestContext, categoryId uint) ([]ProductCategoriesShort, error)
 }

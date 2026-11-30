@@ -438,6 +438,19 @@ type FileUploadResponse struct {
 	Type        string `json:"type"`
 }
 
+// FileDownloadResponse is a stored file read back by its upload id. Content is
+// empty for external URL attachments (Type "url"); ExternalUrl holds the link.
+type FileDownloadResponse struct {
+	UploadId    uint      `json:"uploadId"`
+	FileName    string    `json:"fileName"`
+	MimeType    string    `json:"mimeType"`
+	Size        int64     `json:"size"`
+	Type        string    `json:"type"`
+	ExternalUrl string    `json:"externalUrl,omitempty"`
+	CreatedAt   time.Time `json:"createdAt"`
+	Content     []byte    `json:"content,omitempty"`
+}
+
 type EmailSender struct {
 	Host     string
 	Name     string

@@ -394,6 +394,10 @@ func (a rpcAttachmentsV2API) DeleteAttachment(context RequestContext, attachment
 	return a.api.DeleteFile(context, attachmentId)
 }
 
+func (a rpcAttachmentsV2API) GetAttachment(context RequestContext, attachmentId uint) (v2.AttachmentGetResponse, error) {
+	return a.api.GetFile(context, attachmentId)
+}
+
 type rpcEmailV2API struct {
 	api *apiRPCClient
 }

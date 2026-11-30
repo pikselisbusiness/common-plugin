@@ -527,6 +527,16 @@ type DeleteFileResponse struct {
 	Error error
 }
 
+// GetFile
+type GetFileRequest struct {
+	Context  RequestContext
+	UploadId uint
+}
+type GetFileResponse struct {
+	Response FileDownloadResponse
+	Error    error
+}
+
 // PatchUpdateOrder
 type PatchUpdateOrderRequest struct {
 	Context RequestContext
@@ -1672,6 +1682,28 @@ func (m *apiRPCClient) DeleteFile(context RequestContext, uploadId uint) error {
 	}
 
 	return reply.Error
+}
+
+func (m *apiRPCServer) GetFile(req GetFileRequest, resp *GetFileResponse) error {
+	response, err := m.impl.GetFile(req.Context, req.UploadId)
+
+	resp.Response = response
+	resp.Error = encodableError(err)
+
+	return nil
+}
+func (m *apiRPCClient) GetFile(context RequestContext, uploadId uint) (FileDownloadResponse, error) {
+
+	var reply GetFileResponse
+	err := m.client.Call("Plugin.GetFile", GetFileRequest{
+		Context:  context,
+		UploadId: uploadId,
+	}, &reply)
+	if err != nil {
+		return FileDownloadResponse{}, err
+	}
+
+	return reply.Response, reply.Error
 }
 
 // UpsertProductFeature
