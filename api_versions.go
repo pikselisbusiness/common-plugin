@@ -387,11 +387,23 @@ type rpcAttachmentsV2API struct {
 }
 
 func (a rpcAttachmentsV2API) CreateAttachment(context RequestContext, request v2.AttachmentCreateRequest) (v2.AttachmentCreateResponse, error) {
-	return a.api.UploadFile(context, request)
+	response, err := a.api.UploadFile(context, request.FileUploadRequest())
+	if err != nil {
+		return v2.AttachmentCreateResponse{}, err
+	}
+	return v2.AttachmentCreateResponseFrom(response), nil
 }
 
 func (a rpcAttachmentsV2API) DeleteAttachment(context RequestContext, attachmentId uint) error {
 	return a.api.DeleteFile(context, attachmentId)
+}
+
+func (a rpcAttachmentsV2API) GetAttachment(context RequestContext, attachmentId uint) (v2.AttachmentDownload, error) {
+	file, err := a.api.GetFile(context, attachmentId)
+	if err != nil {
+		return v2.AttachmentDownload{}, err
+	}
+	return v2.AttachmentDownloadFrom(file), nil
 }
 
 type rpcEmailV2API struct {

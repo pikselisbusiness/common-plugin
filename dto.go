@@ -847,6 +847,7 @@ type CustomFieldsRequest = common.CustomFieldsRequest
 type CustomFieldsResponse = common.CustomFieldsResponse
 type FileUploadRequest = common.FileUploadRequest
 type FileUploadResponse = common.FileUploadResponse
+type FileDownloadResponse = common.FileDownloadResponse
 type EmailSender = common.EmailSender
 type EmailRequest = common.EmailRequest
 
