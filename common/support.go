@@ -445,6 +445,7 @@ type FileDownloadResponse struct {
 	FileName    string    `json:"fileName"`
 	MimeType    string    `json:"mimeType"`
 	Size        int64     `json:"size"`
+	IsPublic    bool      `json:"isPublic"`
 	Type        string    `json:"type"`
 	ExternalUrl string    `json:"externalUrl,omitempty"`
 	CreatedAt   time.Time `json:"createdAt"`

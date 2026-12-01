@@ -137,8 +137,8 @@ type CustomFieldsAPI interface {
 type AttachmentsAPI interface {
 	CreateAttachment(context RequestContext, request AttachmentCreateRequest) (AttachmentCreateResponse, error)
 	DeleteAttachment(context RequestContext, attachmentId uint) error
-	// GetAttachment returns a file this plugin uploaded, content included.
-	GetAttachment(context RequestContext, attachmentId uint) (AttachmentGetResponse, error)
+	// GetAttachment returns an attachment this plugin created, content included.
+	GetAttachment(context RequestContext, attachmentId uint) (AttachmentDownload, error)
 }
 
 type EmailAPI interface {
@@ -207,12 +207,8 @@ type CustomFieldType = common.CustomFieldType
 type CustomField = common.CustomField
 type CustomFieldsRequest = common.CustomFieldsRequest
 type CustomFieldsResponse = common.CustomFieldsResponse
-type AttachmentCreateRequest = common.FileUploadRequest
-type AttachmentCreateResponse = common.FileUploadResponse
 type FileUploadRequest = common.FileUploadRequest
 type FileUploadResponse = common.FileUploadResponse
-type AttachmentGetResponse = common.FileDownloadResponse
-type FileDownloadResponse = common.FileDownloadResponse
 type EmailSender = common.EmailSender
 type EmailRequest = common.EmailRequest
 
