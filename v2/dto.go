@@ -204,6 +204,7 @@ type InvoicesRequest struct {
 	SelectOnlyWarehouseMove bool            `json:"selectOnlyWarehouseMove,omitempty"`
 	SelectOnlyDebtInvoices  bool            `json:"selectOnlyDebtInvoices,omitempty"`
 	SelectSalesAndPurchases bool            `json:"selectSalesAndPurchases,omitempty"`
+	ExcludeHistorical       bool            `json:"excludeHistorical,omitempty"` // leaves out historical invoices (Invoice.IsHistorical); a host older than this field ignores it
 	DivisionIds             []uint          `json:"divisionIds,omitempty"`
 	FromWarehouses          []string        `json:"fromWarehouses,omitempty"`
 	ToWarehouses            []string        `json:"toWarehouses,omitempty"`
@@ -299,6 +300,10 @@ type Invoice struct {
 	OrdererContactId  uint                 `json:"ordererContactId"`
 	BillingAddress    InvoiceAddress       `json:"billingAddress"`
 	ShippingAddress   InvoiceAddress       `json:"shippingAddress"`
+	// IsHistorical: a historical invoice brought in from another system, where
+	// it is already booked and reported; do not export it to accounting again.
+	// Always false from a host older than this field.
+	IsHistorical bool `json:"isHistorical"`
 }
 
 type ProductMediaFile struct {

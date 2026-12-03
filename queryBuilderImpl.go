@@ -305,7 +305,7 @@ func (q *QueryBuilderImpl) buildWhereClauses() ([]string, []interface{}) {
 func (q *QueryBuilderImpl) Find(dest interface{}) QueryResult {
 	sql, args := q.ToSQL()
 	if q.debug && q.logger != nil {
-		q.logger.Info("SQL", "query", sql, "args", args)
+		q.logger.Debug("SQL", "query", sql, "args", args)
 	}
 
 	rows, err := q.db.Raw(sql, args...)
@@ -426,7 +426,7 @@ func (q *QueryBuilderImpl) Create(value interface{}) QueryResult {
 		strings.Join(placeholders, ", "))
 
 	if q.debug && q.logger != nil {
-		q.logger.Info("SQL", "query", sql, "args", args)
+		q.logger.Debug("SQL", "query", sql, "args", args)
 	}
 
 	rowsAffected, lastInsertID, err := q.db.ExecWithResult(sql, args...)
@@ -513,7 +513,7 @@ func (q *QueryBuilderImpl) Update(column string, value interface{}) QueryResult 
 	args := append([]interface{}{value}, whereArgs...)
 
 	if q.debug && q.logger != nil {
-		q.logger.Info("SQL", "query", sql, "args", args)
+		q.logger.Debug("SQL", "query", sql, "args", args)
 	}
 
 	err := q.db.Exec(sql, args...)
@@ -545,7 +545,7 @@ func (q *QueryBuilderImpl) Updates(values interface{}) QueryResult {
 	args = append(args, whereArgs...)
 
 	if q.debug && q.logger != nil {
-		q.logger.Info("SQL", "query", sql, "args", args)
+		q.logger.Debug("SQL", "query", sql, "args", args)
 	}
 
 	err := q.db.Exec(sql, args...)
@@ -587,7 +587,7 @@ func (q *QueryBuilderImpl) Delete(value interface{}, conds ...interface{}) Query
 		q.tableName, strings.Join(whereParts, " AND "))
 
 	if q.debug && q.logger != nil {
-		q.logger.Info("SQL", "query", sql, "args", whereArgs)
+		q.logger.Debug("SQL", "query", sql, "args", whereArgs)
 	}
 
 	err := q.db.Exec(sql, whereArgs...)
@@ -663,7 +663,7 @@ func (q *QueryBuilderImpl) Upsert(value interface{}, updateColumns ...string) Qu
 	}
 
 	if q.debug && q.logger != nil {
-		q.logger.Info("SQL", "query", sql, "args", args)
+		q.logger.Debug("SQL", "query", sql, "args", args)
 	}
 
 	rowsAffected, lastInsertID, err := q.db.ExecWithResult(sql, args...)
