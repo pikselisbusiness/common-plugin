@@ -69,3 +69,29 @@ func TestProductFeatureReadUnsupported(t *testing.T) {
 		t.Fatal("unsupported feature read succeeded")
 	}
 }
+
+type historicalInvoiceProbe struct{ API }
+
+func (s *historicalInvoiceProbe) V2() v2.API { return historicalInvoiceV2{} }
+
+type historicalInvoiceV2 struct{ v2.API }
+
+func (historicalInvoiceV2) Invoices() v2.InvoicesAPI { return historicalInvoiceInvoices{} }
+
+type historicalInvoiceInvoices struct{ v2.InvoicesAPI }
+
+func (historicalInvoiceInvoices) GetInvoices(context RequestContext, request v2.InvoicesRequest) (v2.InvoicesListResponse, error) {
+	if !request.ExcludeHistorical {
+		return v2.InvoicesListResponse{}, errors.New("excludeHistorical lost")
+	}
+	return v2.InvoicesListResponse{Invoices: []v2.Invoice{{InvoiceId: 3, IsHistorical: true}}, TotalCount: 1}, nil
+}
+
+// The historical flag and its filter cross the plugin RPC.
+func TestInvoicesHistoricalRPC(t *testing.T) {
+	client := featureReadClient(t, &historicalInvoiceProbe{})
+	response, err := client.V2().Invoices().GetInvoices(RequestContext{}, v2.InvoicesRequest{ExcludeHistorical: true})
+	if err != nil || len(response.Invoices) != 1 || !response.Invoices[0].IsHistorical {
+		t.Fatalf("historical roundtrip: %+v %v", response, err)
+	}
+}
