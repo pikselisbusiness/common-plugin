@@ -162,7 +162,7 @@ func (d *DbTransaction) Delete(model interface{}) Result {
 		field := t.Field(i)
 		valueField := val.Field(i)
 
-		d.logger.Info("value", "value", valueField)
+		d.logger.Debug("value", "value", valueField)
 
 		val := reflect.ValueOf(valueField)
 
@@ -179,7 +179,7 @@ func (d *DbTransaction) Delete(model interface{}) Result {
 
 	deleteQuery := "DELETE FROM " + d.tableName + " WHERE " + primaryField + " = ? "
 
-	d.logger.Info("Delete query", "query", deleteQuery, "primary value", primaryValue)
+	d.logger.Debug("Delete query", "query", deleteQuery, "primary value", primaryValue)
 	err := d.db.Exec(deleteQuery, primaryValue)
 
 	return Result{
