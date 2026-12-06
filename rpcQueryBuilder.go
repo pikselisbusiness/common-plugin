@@ -249,6 +249,9 @@ func (q *QueryBuilderRPCClient) Scan(dest interface{}) QueryResult {
 
 func (q *QueryBuilderRPCClient) Create(value interface{}) QueryResult {
 	data := structToMap(value)
+	if len(data) == 0 {
+		return QueryResult{Error: errors.New("create: no columns to insert, pass a struct, a pointer to one or a map")}
+	}
 	req := ExecRequest{
 		TableName: q.tableName,
 		Operation: "create",

@@ -74,6 +74,10 @@ func (a rpcV2API) Repairs() v2.RepairsAPI {
 	return rpcRepairsV2API{api: a.api}
 }
 
+func (a rpcV2API) Sequences() v2.SequencesAPI {
+	return rpcSequencesV2API{api: a.api}
+}
+
 type rpcInvoicesV2API struct {
 	api *apiRPCClient
 }

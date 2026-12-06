@@ -14,6 +14,19 @@ import (
 	"time"
 )
 
+// derefValue follows pointers to the value they lead to, so a model passed as
+// &model where model is already a pointer is read like the model itself. A
+// nil pointer gives the zero Value.
+func derefValue(v reflect.Value) reflect.Value {
+	for v.Kind() == reflect.Ptr {
+		if v.IsNil() {
+			return reflect.Value{}
+		}
+		v = v.Elem()
+	}
+	return v
+}
+
 // setStructID sets the ID field on a struct pointer after insert
 // Supports ID, Id field names and uint, uint64, int, int64 types
 func setStructID(value interface{}, id int64) {
@@ -21,7 +34,7 @@ func setStructID(value interface{}, id int64) {
 	if v.Kind() != reflect.Ptr {
 		return
 	}
-	v = v.Elem()
+	v = derefValue(v)
 	if v.Kind() != reflect.Struct {
 		return
 	}
@@ -118,10 +131,7 @@ func structToMap(value interface{}) map[string]interface{} {
 		return result
 	}
 
-	v := reflect.ValueOf(value)
-	if v.Kind() == reflect.Ptr {
-		v = v.Elem()
-	}
+	v := derefValue(reflect.ValueOf(value))
 
 	if v.Kind() != reflect.Struct {
 		return result

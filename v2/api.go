@@ -34,6 +34,7 @@ type API interface {
 	Issues() IssuesAPI
 	Extensions() ExtensionsAPI
 	Repairs() RepairsAPI
+	Sequences() SequencesAPI
 }
 
 type VersionedAPI interface {

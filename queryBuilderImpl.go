@@ -565,8 +565,8 @@ func (q *QueryBuilderImpl) Delete(value interface{}, conds ...interface{}) Query
 			if !idField.IsValid() {
 				idField = v.FieldByName("Id")
 			}
-			if idField.IsValid() && idField.Uint() > 0 {
-				q.Where("id = ?", idField.Uint())
+			if idField.IsValid() && !idField.IsZero() {
+				q.Where("id = ?", idField.Interface())
 			}
 		}
 	}
@@ -724,7 +724,12 @@ func (q *QueryBuilderImpl) mapToStruct(data map[string]interface{}, structVal re
 			key = key[:idx]
 		}
 
-		value, ok := data[key]
+		// The column the field is written to comes first, as over RPC; the
+		// json or field name stays as a fallback for aliased selects.
+		value, ok := data[getColumnNameFromField(fieldType)]
+		if !ok {
+			value, ok = data[key]
+		}
 		if !ok || value == nil {
 			continue
 		}
