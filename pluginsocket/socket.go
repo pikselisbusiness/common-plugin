@@ -96,13 +96,13 @@ func (i Identity) MayChange(rights ...shared.ModuleValue) bool {
 	return i.TokenMayWrite && i.Allowed(rights...)
 }
 
-// Error is a refused request: the HTTP status and a message.
-type Error struct {
+// refusal is a refused request: the HTTP status and a message.
+type refusal struct {
 	Status  int
 	Message string
 }
 
-func (e *Error) Error() string { return fmt.Sprintf("%d %s", e.Status, e.Message) }
+func (e *refusal) Error() string { return fmt.Sprintf("%d %s", e.Status, e.Message) }
 
 func headerText(r *http.Request, name string) string {
 	value := r.Header.Get(name)
@@ -112,32 +112,31 @@ func headerText(r *http.Request, name string) string {
 	return strings.TrimSpace(value)
 }
 
-// Verify checks that the request came through the host (the secret) for the
+// verify checks that the request came through the host (the secret) for the
 // plugin's organization.
-func Verify(r *http.Request, organizationId uint, secret string) *Error {
+func verify(r *http.Request, organizationId uint, secret string) *refusal {
 	got := r.Header.Get(HeaderSecret)
 	if secret == "" || subtle.ConstantTimeCompare([]byte(got), []byte(secret)) != 1 {
-		return &Error{http.StatusUnauthorized, "unauthorized"}
+		return &refusal{http.StatusUnauthorized, "unauthorized"}
 	}
 	organization, err := strconv.ParseUint(r.Header.Get(HeaderOrganizationId), 10, 64)
 	if err != nil || uint(organization) != organizationId {
-		return &Error{http.StatusForbidden, "wrong organization"}
+		return &refusal{http.StatusForbidden, "wrong organization"}
 	}
 	return nil
 }
 
-// ReadHeaders reads the identity headers without checking the secret: for a
-// plugin's own development server only. Use Read behind the host.
-func ReadHeaders(r *http.Request, organizationId uint) (Identity, *Error) {
+// readHeaders reads the identity headers; read checks the secret first.
+func readHeaders(r *http.Request, organizationId uint) (Identity, *refusal) {
 	userId, err := strconv.ParseUint(r.Header.Get(HeaderUserId), 10, 64)
 	if err != nil || userId == 0 {
-		return Identity{}, &Error{http.StatusUnauthorized, "unauthorized"}
+		return Identity{}, &refusal{http.StatusUnauthorized, "unauthorized"}
 	}
 	system, _ := strconv.ParseBool(r.Header.Get(HeaderSystemUser))
 	var permissions []shared.ModuleRightPermission
 	if raw := r.Header.Get(HeaderPermissions); raw != "" {
 		if err := json.Unmarshal([]byte(raw), &permissions); err != nil {
-			return Identity{}, &Error{http.StatusForbidden, "invalid permissions"}
+			return Identity{}, &refusal{http.StatusForbidden, "invalid permissions"}
 		}
 	}
 	return Identity{
@@ -159,18 +158,18 @@ func ReadHeaders(r *http.Request, organizationId uint) (Identity, *Error) {
 	}, nil
 }
 
-// Read verifies the request (Verify) and reads the caller (ReadHeaders).
-func Read(r *http.Request, organizationId uint, secret string) (Identity, *Error) {
-	if err := Verify(r, organizationId, secret); err != nil {
+// read verifies the request (verify) and reads the caller (readHeaders).
+func read(r *http.Request, organizationId uint, secret string) (Identity, *refusal) {
+	if err := verify(r, organizationId, secret); err != nil {
 		return Identity{}, err
 	}
-	return ReadHeaders(r, organizationId)
+	return readHeaders(r, organizationId)
 }
 
 type identityKey struct{}
 
-// WithIdentity stores the caller in ctx.
-func WithIdentity(ctx context.Context, identity Identity) context.Context {
+// withIdentity stores the caller in ctx.
+func withIdentity(ctx context.Context, identity Identity) context.Context {
 	return context.WithValue(ctx, identityKey{}, identity)
 }
 
@@ -190,17 +189,17 @@ type Options struct {
 	Denied string
 }
 
-func writeError(w http.ResponseWriter, err *Error) {
+func writeError(w http.ResponseWriter, err *refusal) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(err.Status)
 	_ = json.NewEncoder(w).Encode(map[string]any{"success": false, "message": err.Message})
 }
 
-// Middleware admits requests that Read accepts and that hold one of
+// Middleware admits requests that read accepts and that hold one of
 // options.Rights, and stores the caller in the request context.
 func Middleware(options Options, secret string, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		identity, err := Read(r, options.OrganizationId, secret)
+		identity, err := read(r, options.OrganizationId, secret)
 		if err != nil {
 			writeError(w, err)
 			return
@@ -210,10 +209,10 @@ func Middleware(options Options, secret string, next http.Handler) http.Handler 
 			if message == "" {
 				message = "insufficient permissions"
 			}
-			writeError(w, &Error{http.StatusForbidden, message})
+			writeError(w, &refusal{http.StatusForbidden, message})
 			return
 		}
-		next.ServeHTTP(w, r.WithContext(WithIdentity(r.Context(), identity)))
+		next.ServeHTTP(w, r.WithContext(withIdentity(r.Context(), identity)))
 	})
 }
 

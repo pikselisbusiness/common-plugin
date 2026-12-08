@@ -30,7 +30,7 @@ const readOnly = `[{"value":"read","isAllowed":true},{"value":"update","isAllowe
 const readWrite = `[{"value":"read","isAllowed":true},{"value":"update","isAllowed":true}]`
 
 func TestRead(t *testing.T) {
-	identity, err := Read(proxied(readWrite), 1, testSecret)
+	identity, err := read(proxied(readWrite), 1, testSecret)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,18 +62,18 @@ func TestReadRefuses(t *testing.T) {
 		"bad permissions":    {badPermissions, 1, testSecret, http.StatusForbidden},
 	}
 	for name, c := range cases {
-		if _, err := Read(c.request, c.org, c.secret); err == nil || err.Status != c.status {
+		if _, err := read(c.request, c.org, c.secret); err == nil || err.Status != c.status {
 			t.Errorf("%s: want %d, got %v", name, c.status, err)
 		}
 	}
 }
 
 func TestRights(t *testing.T) {
-	reader, _ := Read(proxied(readOnly), 1, testSecret)
-	writer, _ := Read(proxied(readWrite), 1, testSecret)
+	reader, _ := read(proxied(readOnly), 1, testSecret)
+	writer, _ := read(proxied(readWrite), 1, testSecret)
 	readOnlyTokenRequest := proxied(readWrite)
 	readOnlyTokenRequest.Header.Set(HeaderTokenWrite, "false")
-	readOnlyToken, _ := Read(readOnlyTokenRequest, 1, testSecret)
+	readOnlyToken, _ := read(readOnlyTokenRequest, 1, testSecret)
 	system := Identity{Context: shared.RequestContext{IsSystemUser: true}, TokenMayWrite: true}
 
 	if !reader.Allowed(shared.ModuleValueRead) || reader.MayChange(shared.ModuleValueUpdate) {
@@ -163,7 +163,7 @@ func (r *recordingRouter) HandleRoute(method, url string, rc shared.RouteContext
 
 func TestCallRoute(t *testing.T) {
 	router := &recordingRouter{}
-	caller, _ := Read(proxied(readWrite), 1, testSecret)
+	caller, _ := read(proxied(readWrite), 1, testSecret)
 	response, err := CallRoute(context.Background(), router, caller, RouteCall{
 		Method: http.MethodPut, Url: "/plugin/x/items/:itemId", Params: map[string]string{"itemId": "7"}, Body: map[string]any{"name": "a"},
 	})
