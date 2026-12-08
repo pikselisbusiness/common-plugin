@@ -12,7 +12,8 @@
 //
 // The host admits only callers with the plugin's read right; which right a
 // request needs beyond that is the plugin's decision (Identity.Allowed,
-// Identity.MayChange).
+// Identity.MayChange). An MCP tool calls the plugin's services as its route
+// controllers do, and checks the right those routes require.
 package pluginsocket
 
 import (

@@ -153,28 +153,3 @@ func TestServe(t *testing.T) {
 		t.Errorf("served %d %q", response.StatusCode, text)
 	}
 }
-
-type recordingRouter struct{ got shared.RouteContext }
-
-func (r *recordingRouter) HandleRoute(method, url string, rc shared.RouteContext) shared.RouteResponseRouter {
-	r.got = rc
-	return shared.ToJSON(http.StatusOK, map[string]any{"method": method, "url": url})
-}
-
-func TestCallRoute(t *testing.T) {
-	router := &recordingRouter{}
-	caller, _ := read(proxied(readWrite), 1, testSecret)
-	response, err := CallRoute(context.Background(), router, caller, RouteCall{
-		Method: http.MethodPut, Url: "/plugin/x/items/:itemId", Params: map[string]string{"itemId": "7"}, Body: map[string]any{"name": "a"},
-	})
-	if err != nil || response.Status != http.StatusOK {
-		t.Fatalf("%v %d", err, response.Status)
-	}
-	got := router.got
-	if got.Param("itemId") != "7" || string(got.RequestBody) != `{"name":"a"}` || got.RequestContext.UserId != 5 {
-		t.Errorf("route context: %+v", got)
-	}
-	if got.RequestContext.AccessedMethod != http.MethodPut || !got.GetModuleAllowed(shared.ModuleValueUpdate) || got.QueryParams == nil {
-		t.Errorf("route context: %+v", got.RequestContext)
-	}
-}
