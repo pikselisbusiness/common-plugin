@@ -50,11 +50,26 @@ type InvoicesAPI interface {
 	GetInvoicePayments(context RequestContext, request InvoicePaymentsRequest) (InvoicePaymentsResponse, error)
 	PatchInvoice(context RequestContext, invoiceId uint, request map[string]interface{}) error
 	CreateInvoiceReference(context RequestContext, request InvoiceReference) error
+	// GetInvoice returns one invoice as GetInvoices lists it; its lines come
+	// from GetInvoiceLines.
+	GetInvoice(context RequestContext, invoiceId uint) (Invoice, error)
+	// DeleteInvoice deletes an invoice the way the back office does; a refused
+	// delete names the field in InvoiceErrorResponse.
+	DeleteInvoice(context RequestContext, invoiceId uint) (error, InvoiceErrorResponse)
+	GetInvoicePdf(context RequestContext, invoiceId uint, request InvoicePdfRequest) ([]byte, error)
+	CreateInvoicePayment(context RequestContext, invoiceId uint, request InvoicePaymentRequest) (uint, error)
+	UpdateInvoicePayment(context RequestContext, invoiceId uint, paymentId uint, request InvoicePaymentRequest) error
+	DeleteInvoicePayment(context RequestContext, invoiceId uint, paymentId uint) error
 }
 
 type JournalEntriesAPI interface {
 	GetJournalEntries(context RequestContext, request JournalEntriesRequest) (JournalEntriesResponse, error)
 	GetJournalEntry(context RequestContext, journalEntryId uint) (JournalEntry, error)
+	// CreateJournalEntry, UpdateJournalEntry and DeleteJournalEntry act on
+	// manual entries only; a host without the general ledger answers an error.
+	CreateJournalEntry(context RequestContext, request JournalEntryRequest) (uint, error)
+	UpdateJournalEntry(context RequestContext, journalEntryId uint, request JournalEntryRequest) error
+	DeleteJournalEntry(context RequestContext, journalEntryId uint) error
 }
 
 type CompaniesAPI interface {
@@ -81,6 +96,34 @@ type ProductsAPI interface {
 	// each matched product's assignments per feature.
 	UpsertFeature(context RequestContext, request UpsertFeatureRequest) (UpsertFeatureResponse, error)
 	ReplaceFeatures(context RequestContext, request ReplaceProductFeaturesRequest) (ReplaceProductFeaturesResult, error)
+	// AddProductMedia stores files on a product, at most 20 per call and 10 MB
+	// each; every item gets its own result.
+	AddProductMedia(context RequestContext, productId uint, request ProductMediaUploadRequest) ([]ProductMediaUploadResult, error)
+	DeleteProductMedia(context RequestContext, productId uint, request ProductMediaDeleteRequest) error
+	ReorderProductMedia(context RequestContext, productId uint, request ProductMediaReorderRequest) error
+	DeleteProduct(context RequestContext, productId uint) error
+
+	GetProductVariations(context RequestContext, productId uint) (ProductVariationsResponse, error)
+	UpdateProductVariation(context RequestContext, productId uint, request ProductVariationUpdateRequest) error
+	GenerateProductVariations(context RequestContext, productId uint, request ProductVariationsGenerateRequest) error
+	AssignProductVariations(context RequestContext, productId uint, request ProductVariationsAssignRequest) error
+
+	// AssignProductFeatureValue returns the assignment id.
+	AssignProductFeatureValue(context RequestContext, productId uint, request ProductFeatureValueAssignRequest) (uint, error)
+	RemoveProductFeatureValue(context RequestContext, productId uint, request ProductFeatureValueAssignRequest) error
+	// RemoveProductFeatureValues returns how many values were removed.
+	RemoveProductFeatureValues(context RequestContext, productId uint, request ProductFeatureValuesRemoveRequest) (int64, error)
+
+	GetProductPriceRules(context RequestContext, productId uint, request ProductPriceRulesRequest) (ProductPriceRulesResponse, error)
+	// ReplaceProductPriceRules returns the ids of the stored rules.
+	ReplaceProductPriceRules(context RequestContext, productId uint, request ProductPriceRulesReplaceRequest) ([]uint, error)
+	GetProductPriceTiers(context RequestContext, productId uint, request ProductPriceTiersRequest) (ProductPriceTiersResponse, error)
+
+	GetProductCharges(context RequestContext, productId uint) ([]ProductCharge, error)
+	GetProductChargesBulk(context RequestContext, request ProductChargesRequest) ([]ProductChargesBulkItem, error)
+	CreateProductCharge(context RequestContext, productId uint, request ProductChargeCreateRequest) (uint, error)
+	UpdateProductCharge(context RequestContext, productChargeId uint, request ProductChargeUpdateRequest) error
+	DeleteProductCharge(context RequestContext, productChargeId uint) error
 }
 
 type StocksAPI interface {
@@ -99,6 +142,16 @@ type OrdersAPI interface {
 	UpdateOrder(context RequestContext, orderId uint, request OrderUpdateRequest) (OrderMutateResponse, error, OrderErrorResponse)
 	PatchOrder(context RequestContext, orderId uint, request OrderPatchRequest) (OrderMutateResponse, error)
 	CreateInvoiceFromOrder(context RequestContext, orderId uint, request OrderInvoiceCreateRequest) (OrderInvoiceCreateResponse, error, InvoiceErrorResponse)
+	DeleteOrder(context RequestContext, orderId uint) error
+	GetOrderPdf(context RequestContext, orderId uint, request OrderDocumentRequest) ([]byte, error)
+	GetOrderHtml(context RequestContext, orderId uint, request OrderDocumentRequest) (string, error)
+	// ChangeOrderStatus sets the order's status as the order screen does; no
+	// e-mail is sent. UpdateOrder does not change the status.
+	ChangeOrderStatus(context RequestContext, orderId uint, request OrderStatusChangeRequest) (OrderStatusDetail, error)
+	CreateOrderStatus(context RequestContext, request OrderStatusCreateRequest) (OrderStatusDetail, error)
+	// PatchOrderShipment changes a shipment's fulfillment fields; GetOrder
+	// shows the result in OrderDetail.Shipments.
+	PatchOrderShipment(context RequestContext, orderId uint, shipmentId uint, request OrderShipmentPatchRequest) error
 }
 
 type OrderPaymentsAPI interface {

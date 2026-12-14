@@ -39,8 +39,9 @@ type GetCompaniesV2Response struct {
 }
 
 type CreateCompanyV2Request struct {
-	Context RequestContext
-	Request v2.CompanyCreateUpdateRequest
+	Context     RequestContext
+	Request     v2.CompanyCreateUpdateRequest
+	RequestJSON []byte // Request as JSON; see rpcJSONSidecar.go
 }
 
 type CreateCompanyV2Response struct {
@@ -49,9 +50,10 @@ type CreateCompanyV2Response struct {
 }
 
 type UpdateCompanyV2Request struct {
-	Context   RequestContext
-	CompanyId uint
-	Request   v2.CompanyCreateUpdateRequest
+	Context     RequestContext
+	CompanyId   uint
+	Request     v2.CompanyCreateUpdateRequest
+	RequestJSON []byte // Request as JSON; see rpcJSONSidecar.go
 }
 
 type UpdateCompanyV2Response struct {
@@ -60,9 +62,10 @@ type UpdateCompanyV2Response struct {
 }
 
 type PatchCompanyV2Request struct {
-	Context   RequestContext
-	CompanyId uint
-	Request   v2.CompanyPatchRequest
+	Context     RequestContext
+	CompanyId   uint
+	Request     v2.CompanyPatchRequest
+	RequestJSON []byte // Request as JSON; see rpcJSONSidecar.go
 }
 
 type PatchCompanyV2Response struct {
@@ -154,8 +157,9 @@ type GetProductStocksWarehousesResponse struct {
 }
 
 type SetProductStocksRequest struct {
-	Context RequestContext
-	Request v2.ProductStockSetRequest
+	Context     RequestContext
+	Request     v2.ProductStockSetRequest
+	RequestJSON []byte // Request as JSON; see rpcJSONSidecar.go
 }
 
 type SetProductStocksResponse struct {
@@ -164,8 +168,9 @@ type SetProductStocksResponse struct {
 }
 
 type AdjustProductStocksRequest struct {
-	Context RequestContext
-	Request v2.ProductStockAdjustRequest
+	Context     RequestContext
+	Request     v2.ProductStockAdjustRequest
+	RequestJSON []byte // Request as JSON; see rpcJSONSidecar.go
 }
 
 type AdjustProductStocksResponse struct {
@@ -181,8 +186,9 @@ type GetOrderV2Request struct {
 
 // GetOrderV2
 type GetOrderV2Response struct {
-	Order v2.OrderDetail
-	Error error
+	Order     v2.OrderDetail
+	Error     error
+	OrderJSON []byte // Order as JSON; see rpcJSONSidecar.go
 }
 
 // GetOrdersV2
@@ -199,8 +205,9 @@ type GetOrdersV2Response struct {
 
 // CreateOrderV2
 type CreateOrderV2Request struct {
-	Context RequestContext
-	Request v2.OrderCreateRequest
+	Context     RequestContext
+	Request     v2.OrderCreateRequest
+	RequestJSON []byte // Request as JSON; see rpcJSONSidecar.go
 }
 
 // CreateOrderV2
@@ -212,9 +219,10 @@ type CreateOrderV2Response struct {
 
 // UpdateOrderV2
 type UpdateOrderV2Request struct {
-	Context RequestContext
-	OrderId uint
-	Request v2.OrderUpdateRequest
+	Context     RequestContext
+	OrderId     uint
+	Request     v2.OrderUpdateRequest
+	RequestJSON []byte // Request as JSON; see rpcJSONSidecar.go
 }
 
 // UpdateOrderV2
@@ -226,9 +234,10 @@ type UpdateOrderV2Response struct {
 
 // PatchOrderV2
 type PatchOrderV2Request struct {
-	Context RequestContext
-	OrderId uint
-	Request v2.OrderPatchRequest
+	Context     RequestContext
+	OrderId     uint
+	Request     v2.OrderPatchRequest
+	RequestJSON []byte // Request as JSON; see rpcJSONSidecar.go
 }
 
 // PatchOrderV2
@@ -259,8 +268,9 @@ type GetOrderPaymentV2Request struct {
 
 // GetOrderPaymentV2
 type GetOrderPaymentV2Response struct {
-	Payment v2.OrderPayment
-	Error   error
+	Payment     v2.OrderPayment
+	Error       error
+	PaymentJSON []byte // Payment as JSON; see rpcJSONSidecar.go
 }
 
 // GetOrderPaymentsV2
@@ -271,15 +281,17 @@ type GetOrderPaymentsV2Request struct {
 
 // GetOrderPaymentsV2
 type GetOrderPaymentsV2Response struct {
-	Response v2.OrderPaymentsResponse
-	Error    error
+	Response     v2.OrderPaymentsResponse
+	Error        error
+	ResponseJSON []byte // Response as JSON; see rpcJSONSidecar.go
 }
 
 // CreateOrderPaymentV2
 type CreateOrderPaymentV2Request struct {
-	Context RequestContext
-	OrderId uint
-	Request v2.OrderPaymentCreateRequest
+	Context     RequestContext
+	OrderId     uint
+	Request     v2.OrderPaymentCreateRequest
+	RequestJSON []byte // Request as JSON; see rpcJSONSidecar.go
 }
 
 // CreateOrderPaymentV2
@@ -290,9 +302,10 @@ type CreateOrderPaymentV2Response struct {
 
 // UpdateOrderPaymentV2
 type UpdateOrderPaymentV2Request struct {
-	Context   RequestContext
-	PaymentId uint
-	Request   v2.OrderPaymentUpdateRequest
+	Context     RequestContext
+	PaymentId   uint
+	Request     v2.OrderPaymentUpdateRequest
+	RequestJSON []byte // Request as JSON; see rpcJSONSidecar.go
 }
 
 // UpdateOrderPaymentV2
@@ -303,9 +316,10 @@ type UpdateOrderPaymentV2Response struct {
 
 // PatchOrderPaymentV2
 type PatchOrderPaymentV2Request struct {
-	Context   RequestContext
-	PaymentId uint
-	Request   v2.OrderPaymentUpdateRequest
+	Context     RequestContext
+	PaymentId   uint
+	Request     v2.OrderPaymentUpdateRequest
+	RequestJSON []byte // Request as JSON; see rpcJSONSidecar.go
 }
 
 // PatchOrderPaymentV2
@@ -486,7 +500,7 @@ func (m *apiRPCServer) CreateCompanyV2(req CreateCompanyV2Request, resp *CreateC
 		resp.Error = encodableError(errors.New("host does not implement plugin API v2: CreateCompanyV2"))
 		return nil
 	}
-	response, err := impl.V2().Companies().CreateCompany(req.Context, req.Request)
+	response, err := impl.V2().Companies().CreateCompany(req.Context, fromJSONSidecar(req.RequestJSON, req.Request))
 	resp.Response = response
 	resp.Error = encodableError(err)
 	return nil
@@ -495,8 +509,9 @@ func (m *apiRPCServer) CreateCompanyV2(req CreateCompanyV2Request, resp *CreateC
 func (m *apiRPCClient) CreateCompanyV2(context RequestContext, request v2.CompanyCreateUpdateRequest) (v2.CompanyMutateResponse, error) {
 	var reply CreateCompanyV2Response
 	err := m.client.Call("Plugin.CreateCompanyV2", CreateCompanyV2Request{
-		Context: context,
-		Request: request,
+		Context:     context,
+		Request:     request,
+		RequestJSON: jsonSidecar(request),
 	}, &reply)
 	if err != nil {
 		return v2.CompanyMutateResponse{}, err
@@ -510,7 +525,7 @@ func (m *apiRPCServer) UpdateCompanyV2(req UpdateCompanyV2Request, resp *UpdateC
 		resp.Error = encodableError(errors.New("host does not implement plugin API v2: UpdateCompanyV2"))
 		return nil
 	}
-	response, err := impl.V2().Companies().UpdateCompany(req.Context, req.CompanyId, req.Request)
+	response, err := impl.V2().Companies().UpdateCompany(req.Context, req.CompanyId, fromJSONSidecar(req.RequestJSON, req.Request))
 	resp.Response = response
 	resp.Error = encodableError(err)
 	return nil
@@ -519,9 +534,10 @@ func (m *apiRPCServer) UpdateCompanyV2(req UpdateCompanyV2Request, resp *UpdateC
 func (m *apiRPCClient) UpdateCompanyV2(context RequestContext, companyId uint, request v2.CompanyCreateUpdateRequest) (v2.CompanyMutateResponse, error) {
 	var reply UpdateCompanyV2Response
 	err := m.client.Call("Plugin.UpdateCompanyV2", UpdateCompanyV2Request{
-		Context:   context,
-		CompanyId: companyId,
-		Request:   request,
+		Context:     context,
+		CompanyId:   companyId,
+		Request:     request,
+		RequestJSON: jsonSidecar(request),
 	}, &reply)
 	if err != nil {
 		return v2.CompanyMutateResponse{}, err
@@ -535,7 +551,7 @@ func (m *apiRPCServer) PatchCompanyV2(req PatchCompanyV2Request, resp *PatchComp
 		resp.Error = encodableError(errors.New("host does not implement plugin API v2: PatchCompanyV2"))
 		return nil
 	}
-	response, err := impl.V2().Companies().PatchCompany(req.Context, req.CompanyId, req.Request)
+	response, err := impl.V2().Companies().PatchCompany(req.Context, req.CompanyId, fromJSONSidecar(req.RequestJSON, req.Request))
 	resp.Response = response
 	resp.Error = encodableError(err)
 	return nil
@@ -544,9 +560,10 @@ func (m *apiRPCServer) PatchCompanyV2(req PatchCompanyV2Request, resp *PatchComp
 func (m *apiRPCClient) PatchCompanyV2(context RequestContext, companyId uint, request v2.CompanyPatchRequest) (v2.CompanyMutateResponse, error) {
 	var reply PatchCompanyV2Response
 	err := m.client.Call("Plugin.PatchCompanyV2", PatchCompanyV2Request{
-		Context:   context,
-		CompanyId: companyId,
-		Request:   request,
+		Context:     context,
+		CompanyId:   companyId,
+		Request:     request,
+		RequestJSON: jsonSidecar(request),
 	}, &reply)
 	if err != nil {
 		return v2.CompanyMutateResponse{}, err
@@ -731,7 +748,7 @@ func (m *apiRPCServer) SetProductStocks(req SetProductStocksRequest, resp *SetPr
 		resp.Error = encodableError(errors.New("host does not implement plugin API v2: SetProductStocks"))
 		return nil
 	}
-	response, err := impl.V2().Stocks().SetProductStocks(req.Context, req.Request)
+	response, err := impl.V2().Stocks().SetProductStocks(req.Context, fromJSONSidecar(req.RequestJSON, req.Request))
 	resp.Response = response
 	resp.Error = encodableError(err)
 	return nil
@@ -740,8 +757,9 @@ func (m *apiRPCServer) SetProductStocks(req SetProductStocksRequest, resp *SetPr
 func (m *apiRPCClient) SetProductStocks(context RequestContext, request v2.ProductStockSetRequest) (v2.ProductStockAdjustmentResponse, error) {
 	var reply SetProductStocksResponse
 	err := m.client.Call("Plugin.SetProductStocks", SetProductStocksRequest{
-		Context: context,
-		Request: request,
+		Context:     context,
+		Request:     request,
+		RequestJSON: jsonSidecar(request),
 	}, &reply)
 	if err != nil {
 		return v2.ProductStockAdjustmentResponse{}, err
@@ -755,7 +773,7 @@ func (m *apiRPCServer) AdjustProductStocks(req AdjustProductStocksRequest, resp 
 		resp.Error = encodableError(errors.New("host does not implement plugin API v2: AdjustProductStocks"))
 		return nil
 	}
-	response, err := impl.V2().Stocks().AdjustProductStocks(req.Context, req.Request)
+	response, err := impl.V2().Stocks().AdjustProductStocks(req.Context, fromJSONSidecar(req.RequestJSON, req.Request))
 	resp.Response = response
 	resp.Error = encodableError(err)
 	return nil
@@ -764,8 +782,9 @@ func (m *apiRPCServer) AdjustProductStocks(req AdjustProductStocksRequest, resp 
 func (m *apiRPCClient) AdjustProductStocks(context RequestContext, request v2.ProductStockAdjustRequest) (v2.ProductStockAdjustmentResponse, error) {
 	var reply AdjustProductStocksResponse
 	err := m.client.Call("Plugin.AdjustProductStocks", AdjustProductStocksRequest{
-		Context: context,
-		Request: request,
+		Context:     context,
+		Request:     request,
+		RequestJSON: jsonSidecar(request),
 	}, &reply)
 	if err != nil {
 		return v2.ProductStockAdjustmentResponse{}, err
@@ -781,6 +800,7 @@ func (m *apiRPCServer) GetOrderV2(req GetOrderV2Request, resp *GetOrderV2Respons
 	}
 	order, err := impl.V2().Orders().GetOrder(req.Context, req.OrderId)
 	resp.Order = order
+	resp.OrderJSON = jsonSidecar(order)
 	resp.Error = encodableError(err)
 	return nil
 }
@@ -794,7 +814,7 @@ func (m *apiRPCClient) GetOrderV2(context RequestContext, orderId uint) (v2.Orde
 	if err != nil {
 		return v2.OrderDetail{}, err
 	}
-	return reply.Order, decodableError(reply.Error)
+	return fromJSONSidecar(reply.OrderJSON, reply.Order), decodableError(reply.Error)
 }
 
 func (m *apiRPCServer) GetOrdersV2(req GetOrdersV2Request, resp *GetOrdersV2Response) error {
@@ -827,7 +847,7 @@ func (m *apiRPCServer) CreateOrderV2(req CreateOrderV2Request, resp *CreateOrder
 		resp.Error = encodableError(errors.New("host does not implement plugin API v2: CreateOrderV2"))
 		return nil
 	}
-	response, err, errResponse := impl.V2().Orders().CreateOrder(req.Context, req.Request)
+	response, err, errResponse := impl.V2().Orders().CreateOrder(req.Context, fromJSONSidecar(req.RequestJSON, req.Request))
 	resp.Response = response
 	resp.Error = encodableError(err)
 	resp.ErrorResponse = errResponse
@@ -837,8 +857,9 @@ func (m *apiRPCServer) CreateOrderV2(req CreateOrderV2Request, resp *CreateOrder
 func (m *apiRPCClient) CreateOrderV2(context RequestContext, request v2.OrderCreateRequest) (v2.OrderMutateResponse, error, OrderErrorResponse) {
 	var reply CreateOrderV2Response
 	err := m.client.Call("Plugin.CreateOrderV2", CreateOrderV2Request{
-		Context: context,
-		Request: request,
+		Context:     context,
+		Request:     request,
+		RequestJSON: jsonSidecar(request),
 	}, &reply)
 	if err != nil {
 		return v2.OrderMutateResponse{}, err, OrderErrorResponse{}
@@ -852,7 +873,7 @@ func (m *apiRPCServer) UpdateOrderV2(req UpdateOrderV2Request, resp *UpdateOrder
 		resp.Error = encodableError(errors.New("host does not implement plugin API v2: UpdateOrderV2"))
 		return nil
 	}
-	response, err, errResponse := impl.V2().Orders().UpdateOrder(req.Context, req.OrderId, req.Request)
+	response, err, errResponse := impl.V2().Orders().UpdateOrder(req.Context, req.OrderId, fromJSONSidecar(req.RequestJSON, req.Request))
 	resp.Response = response
 	resp.Error = encodableError(err)
 	resp.ErrorResponse = errResponse
@@ -862,9 +883,10 @@ func (m *apiRPCServer) UpdateOrderV2(req UpdateOrderV2Request, resp *UpdateOrder
 func (m *apiRPCClient) UpdateOrderV2(context RequestContext, orderId uint, request v2.OrderUpdateRequest) (v2.OrderMutateResponse, error, OrderErrorResponse) {
 	var reply UpdateOrderV2Response
 	err := m.client.Call("Plugin.UpdateOrderV2", UpdateOrderV2Request{
-		Context: context,
-		OrderId: orderId,
-		Request: request,
+		Context:     context,
+		OrderId:     orderId,
+		Request:     request,
+		RequestJSON: jsonSidecar(request),
 	}, &reply)
 	if err != nil {
 		return v2.OrderMutateResponse{}, err, OrderErrorResponse{}
@@ -878,7 +900,7 @@ func (m *apiRPCServer) PatchOrderV2(req PatchOrderV2Request, resp *PatchOrderV2R
 		resp.Error = encodableError(errors.New("host does not implement plugin API v2: PatchOrderV2"))
 		return nil
 	}
-	response, err := impl.V2().Orders().PatchOrder(req.Context, req.OrderId, req.Request)
+	response, err := impl.V2().Orders().PatchOrder(req.Context, req.OrderId, fromJSONSidecar(req.RequestJSON, req.Request))
 	resp.Response = response
 	resp.Error = encodableError(err)
 	return nil
@@ -887,9 +909,10 @@ func (m *apiRPCServer) PatchOrderV2(req PatchOrderV2Request, resp *PatchOrderV2R
 func (m *apiRPCClient) PatchOrderV2(context RequestContext, orderId uint, request v2.OrderPatchRequest) (v2.OrderMutateResponse, error) {
 	var reply PatchOrderV2Response
 	err := m.client.Call("Plugin.PatchOrderV2", PatchOrderV2Request{
-		Context: context,
-		OrderId: orderId,
-		Request: request,
+		Context:     context,
+		OrderId:     orderId,
+		Request:     request,
+		RequestJSON: jsonSidecar(request),
 	}, &reply)
 	if err != nil {
 		return v2.OrderMutateResponse{}, err
@@ -931,6 +954,7 @@ func (m *apiRPCServer) GetOrderPaymentV2(req GetOrderPaymentV2Request, resp *Get
 	}
 	payment, err := impl.V2().OrderPayments().GetOrderPayment(req.Context, req.PaymentId)
 	resp.Payment = payment
+	resp.PaymentJSON = jsonSidecar(payment)
 	resp.Error = encodableError(err)
 	return nil
 }
@@ -944,7 +968,7 @@ func (m *apiRPCClient) GetOrderPaymentV2(context RequestContext, paymentId uint)
 	if err != nil {
 		return v2.OrderPayment{}, err
 	}
-	return reply.Payment, decodableError(reply.Error)
+	return fromJSONSidecar(reply.PaymentJSON, reply.Payment), decodableError(reply.Error)
 }
 
 func (m *apiRPCServer) GetOrderPaymentsV2(req GetOrderPaymentsV2Request, resp *GetOrderPaymentsV2Response) error {
@@ -955,6 +979,7 @@ func (m *apiRPCServer) GetOrderPaymentsV2(req GetOrderPaymentsV2Request, resp *G
 	}
 	response, err := impl.V2().OrderPayments().GetOrderPayments(req.Context, req.Request)
 	resp.Response = response
+	resp.ResponseJSON = jsonSidecar(response)
 	resp.Error = encodableError(err)
 	return nil
 }
@@ -968,7 +993,7 @@ func (m *apiRPCClient) GetOrderPaymentsV2(context RequestContext, request v2.Ord
 	if err != nil {
 		return v2.OrderPaymentsResponse{}, err
 	}
-	return reply.Response, decodableError(reply.Error)
+	return fromJSONSidecar(reply.ResponseJSON, reply.Response), decodableError(reply.Error)
 }
 
 func (m *apiRPCServer) CreateOrderPaymentV2(req CreateOrderPaymentV2Request, resp *CreateOrderPaymentV2Response) error {
@@ -977,7 +1002,7 @@ func (m *apiRPCServer) CreateOrderPaymentV2(req CreateOrderPaymentV2Request, res
 		resp.Error = encodableError(errors.New("host does not implement plugin API v2: CreateOrderPaymentV2"))
 		return nil
 	}
-	response, err := impl.V2().OrderPayments().CreateOrderPayment(req.Context, req.OrderId, req.Request)
+	response, err := impl.V2().OrderPayments().CreateOrderPayment(req.Context, req.OrderId, fromJSONSidecar(req.RequestJSON, req.Request))
 	resp.Response = response
 	resp.Error = encodableError(err)
 	return nil
@@ -986,9 +1011,10 @@ func (m *apiRPCServer) CreateOrderPaymentV2(req CreateOrderPaymentV2Request, res
 func (m *apiRPCClient) CreateOrderPaymentV2(context RequestContext, orderId uint, request v2.OrderPaymentCreateRequest) (v2.OrderPaymentMutateResponse, error) {
 	var reply CreateOrderPaymentV2Response
 	err := m.client.Call("Plugin.CreateOrderPaymentV2", CreateOrderPaymentV2Request{
-		Context: context,
-		OrderId: orderId,
-		Request: request,
+		Context:     context,
+		OrderId:     orderId,
+		Request:     request,
+		RequestJSON: jsonSidecar(request),
 	}, &reply)
 	if err != nil {
 		return v2.OrderPaymentMutateResponse{}, err
@@ -1002,7 +1028,7 @@ func (m *apiRPCServer) UpdateOrderPaymentV2(req UpdateOrderPaymentV2Request, res
 		resp.Error = encodableError(errors.New("host does not implement plugin API v2: UpdateOrderPaymentV2"))
 		return nil
 	}
-	response, err := impl.V2().OrderPayments().UpdateOrderPayment(req.Context, req.PaymentId, req.Request)
+	response, err := impl.V2().OrderPayments().UpdateOrderPayment(req.Context, req.PaymentId, fromJSONSidecar(req.RequestJSON, req.Request))
 	resp.Response = response
 	resp.Error = encodableError(err)
 	return nil
@@ -1011,9 +1037,10 @@ func (m *apiRPCServer) UpdateOrderPaymentV2(req UpdateOrderPaymentV2Request, res
 func (m *apiRPCClient) UpdateOrderPaymentV2(context RequestContext, paymentId uint, request v2.OrderPaymentUpdateRequest) (v2.OrderPaymentMutateResponse, error) {
 	var reply UpdateOrderPaymentV2Response
 	err := m.client.Call("Plugin.UpdateOrderPaymentV2", UpdateOrderPaymentV2Request{
-		Context:   context,
-		PaymentId: paymentId,
-		Request:   request,
+		Context:     context,
+		PaymentId:   paymentId,
+		Request:     request,
+		RequestJSON: jsonSidecar(request),
 	}, &reply)
 	if err != nil {
 		return v2.OrderPaymentMutateResponse{}, err
@@ -1027,7 +1054,7 @@ func (m *apiRPCServer) PatchOrderPaymentV2(req PatchOrderPaymentV2Request, resp 
 		resp.Error = encodableError(errors.New("host does not implement plugin API v2: PatchOrderPaymentV2"))
 		return nil
 	}
-	response, err := impl.V2().OrderPayments().PatchOrderPayment(req.Context, req.PaymentId, req.Request)
+	response, err := impl.V2().OrderPayments().PatchOrderPayment(req.Context, req.PaymentId, fromJSONSidecar(req.RequestJSON, req.Request))
 	resp.Response = response
 	resp.Error = encodableError(err)
 	return nil
@@ -1036,9 +1063,10 @@ func (m *apiRPCServer) PatchOrderPaymentV2(req PatchOrderPaymentV2Request, resp 
 func (m *apiRPCClient) PatchOrderPaymentV2(context RequestContext, paymentId uint, request v2.OrderPaymentUpdateRequest) (v2.OrderPaymentMutateResponse, error) {
 	var reply PatchOrderPaymentV2Response
 	err := m.client.Call("Plugin.PatchOrderPaymentV2", PatchOrderPaymentV2Request{
-		Context:   context,
-		PaymentId: paymentId,
-		Request:   request,
+		Context:     context,
+		PaymentId:   paymentId,
+		Request:     request,
+		RequestJSON: jsonSidecar(request),
 	}, &reply)
 	if err != nil {
 		return v2.OrderPaymentMutateResponse{}, err
