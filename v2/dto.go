@@ -612,6 +612,7 @@ type OrderLine struct {
 type OrderDetail struct {
 	Order
 	LineItems       []OrderLine         `json:"lineItems"`
+	Shipments       []OrderShipment     `json:"shipments,omitempty"`
 	ExpiryDate      time.Time           `json:"expiryDate"`
 	CurrencyId      int32               `json:"currencyId"`
 	PickupLocation  OrderPickupLocation `json:"pickupLocation"`

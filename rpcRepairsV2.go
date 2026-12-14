@@ -35,9 +35,10 @@ type RepairMutateV2Response struct {
 }
 
 type PatchRepairV2Request struct {
-	Context  RequestContext
-	RepairId uint
-	Request  v2.RepairPatchRequest
+	Context     RequestContext
+	RepairId    uint
+	Request     v2.RepairPatchRequest
+	RequestJSON []byte // Request as JSON; see rpcJSONSidecar.go
 }
 
 type SetRepairStatusV2Request struct {
@@ -126,7 +127,7 @@ func (m *apiRPCServer) PatchRepairV2(req PatchRepairV2Request, resp *RepairMutat
 		resp.Error = encodableError(v2.ErrUnsupported)
 		return nil
 	}
-	response, err := repairs.PatchRepair(req.Context, req.RepairId, req.Request)
+	response, err := repairs.PatchRepair(req.Context, req.RepairId, fromJSONSidecar(req.RequestJSON, req.Request))
 	resp.Response = response
 	resp.Error = encodableError(err)
 	return nil
@@ -206,7 +207,7 @@ func (a rpcRepairsV2API) CreateRepair(context RequestContext, request v2.RepairC
 
 func (a rpcRepairsV2API) PatchRepair(context RequestContext, repairId uint, request v2.RepairPatchRequest) (v2.RepairMutateResponse, error) {
 	var reply RepairMutateV2Response
-	if err := a.api.client.Call("Plugin.PatchRepairV2", PatchRepairV2Request{Context: context, RepairId: repairId, Request: request}, &reply); err != nil {
+	if err := a.api.client.Call("Plugin.PatchRepairV2", PatchRepairV2Request{Context: context, RepairId: repairId, Request: request, RequestJSON: jsonSidecar(request)}, &reply); err != nil {
 		return v2.RepairMutateResponse{}, err
 	}
 	return reply.Response, reply.Error
